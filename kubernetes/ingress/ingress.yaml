@@ -1,0 +1,47 @@
+# Configuration Ingress - Seul l'API Gateway est exposé
+# Toutes les requêtes passent par l'API Gateway pour respecter l'architecture microservices
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: orchestrator-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    nginx.ingress.kubernetes.io/preserve-trailing-slash: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: orchestrator.local
+    http:
+      paths:
+      # SEULE route exposée : API Gateway (point d'entrée unique)
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-gateway
+            port:
+              number: 3000
+
+---
+# Ingress pour l'accès par IP directe
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: orchestrator-ingress-ip
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    nginx.ingress.kubernetes.io/preserve-trailing-slash: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+
+      paths:
+      # SEULE route exposée : API Gateway
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-gateway
+            port:
+              number: 3000

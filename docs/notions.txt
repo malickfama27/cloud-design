@@ -1,0 +1,6 @@
+🧩 1. Vue d’ensemble des rôles
+Outil/Service	Rôle principal
+-Terraform	Provisionner l'infrastructure sur AWS (Infra as Code)
+-AWS	Fournir l’infrastructure cloud (VMs, réseau, EKS, bases, stockage…)
+-Kubernetes (EKS)	Orchestrer les microservices (déploiement, scaling, réseau, santé…)
+-Monitoring	Observer et alerter sur l’état de l’infrastructure et des applications
