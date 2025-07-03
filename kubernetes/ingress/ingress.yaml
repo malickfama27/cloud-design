@@ -5,43 +5,65 @@ kind: Ingress
 metadata:
   name: orchestrator-ingress
   annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "false"
-    nginx.ingress.kubernetes.io/preserve-trailing-slash: "true"
+   kubernetes.io/ingress.class: alb
+   alb.ingress.kubernetes.io/scheme: internet-facing
+   alb.ingress.kubernetes.io/target-type: ip
+   alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+   alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:eu-west-3:123456789012:certificate/your-certificate-id
+   alb.ingress.kubernetes.io/ssl-redirect: '443'
+   alb.ingress.kubernetes.io/healthcheck-path: /health
+   alb.ingress.kubernetes.io/load-blancer-name: cloud-alb
+
 spec:
-  ingressClassName: nginx
+  ingressClassName: alb
   rules:
   - host: orchestrator.local
     http:
       paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-gateway
+            port:
+              number: 3000
       # SEULE route exposée : API Gateway (point d'entrée unique)
-      - path: /
-        pathType: Prefix
-        backend:
-          service:
-            name: api-gateway
-            port:
-              number: 3000
 
----
-# Ingress pour l'accès par IP directe
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: orchestrator-ingress-ip
-  annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "false"
-    nginx.ingress.kubernetes.io/preserve-trailing-slash: "true"
-spec:
-  ingressClassName: nginx
-  rules:
-  - http:
+# spec:
+#   ingressClassName: nginx
+#   rules:
+#   - host: orchestrator.local
+#     http:
+#       paths:
+#       # SEULE route exposée : API Gateway (point d'entrée unique)
+#       - path: /
+#         pathType: Prefix
+#         backend:
+#           service:
+#             name: api-gateway
+#             port:
+#               number: 3000
 
-      paths:
-      # SEULE route exposée : API Gateway
-      - path: /
-        pathType: Prefix
-        backend:
-          service:
-            name: api-gateway
-            port:
-              number: 3000
+# ---
+# # Ingress pour l'accès par IP directe
+# apiVersion: networking.k8s.io/v1
+# kind: Ingress
+# metadata:
+#   name: orchestrator-ingress-ip
+#   annotations:
+#     nginx.ingress.kubernetes.io/ssl-redirect: "false"
+#     nginx.ingress.kubernetes.io/preserve-trailing-slash: "true"
+# spec:
+#   ingressClassName: nginx
+#   rules:
+#   - http:
+
+#       paths:
+#       # SEULE route exposée : API Gateway
+#       - path: /
+#         pathType: Prefix
+#         backend:
+#           service:
+#             name: api-gateway
+#             port:
+#               number: 3000
