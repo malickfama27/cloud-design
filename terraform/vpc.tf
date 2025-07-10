@@ -73,6 +73,8 @@ resource "aws_subnet" "cloud_design_database_subnet" {
 
 # Nat Gateway
 # Nat Gateway : C'est comme un "routeur" qui permet aux ressources dans le subnet privé d'accéder à Internet sans être directement accessibles depuis l'extérieur.
+#EIP (Elastic IP) : C'est une adresse IP statique qui peut être associée à une ressource dans AWS, comme un NAT Gateway.
+# On crée deux EIPs pour les NAT Gateways, qui seront utilisés pour permettre aux ressources dans les subnets privés d'accéder à Internet.
 resource "aws_eip" "cloud_design_nat_eip" {
    count = 2
    domain = "vpc"
