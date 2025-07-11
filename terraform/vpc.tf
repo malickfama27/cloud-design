@@ -49,7 +49,7 @@ resource "aws_subnet" "cloud_design_public_subnet" {
 resource "aws_subnet" "cloud_design_private_subnet" {
     count = 2
     vpc_id = aws_vpc.cloud_design_vpc.id
-    cidr_block = " 10.0.${count.index + 10}.0/24"
+    cidr_block = "10.0.${count.index + 10}.0/24"
     availability_zone = data.aws_availability_zones.available.names[count.index]
 
     tags = {

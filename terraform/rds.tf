@@ -66,14 +66,14 @@ resource "random_password" "db_password" {
 resource "aws_db_instance" "cloud_design_rds_instance_inventory" {
     identifier = "${var.cluster_name}-inventory-db"
     engine = "postgres"
-    engine_version = "15.4"
+    engine_version = "15.10"
     instance_class = "db.t3.micro"
     allocated_storage = 20
     storage_type = "gp2"
     storage_encrypted = true
 
     db_subnet_group_name = aws_db_subnet_group.cloud_design_rds_subnet_group.name
-    vpc_security_group_ids = [aws_security_group.cloud_design_rds_sg.id]
+    vpc_security_group_ids = [aws_security_group.rds_sg.id]
     parameter_group_name = aws_db_parameter_group.cloud_design_rds_parameter_group.name
 
     username = "postgres"
@@ -95,14 +95,14 @@ resource "aws_db_instance" "cloud_design_rds_instance_inventory" {
 resource "aws_db_instance" "cloud_design_rds_instance_billing" {
     identifier = "${var.cluster_name}-billing-db"
     engine = "postgres"
-    engine_version = "15.4"
+    engine_version = "15.10"
     instance_class = "db.t3.micro"
     allocated_storage = 20
     storage_type = "gp2"
     storage_encrypted = true
 
     db_subnet_group_name = aws_db_subnet_group.cloud_design_rds_subnet_group.name
-    vpc_security_group_ids = [aws_security_group.cloud_design_rds_sg.id]
+    vpc_security_group_ids = [aws_security_group.rds_sg.id]
     parameter_group_name = aws_db_parameter_group.cloud_design_rds_parameter_group.name
 
     username = "postgres"
@@ -127,8 +127,8 @@ resource "aws_db_instance" "cloud_design_rds_instance_billing" {
 # amazon_mq_broker : C'est comme un service de messagerie pour les applications, permettant aux différentes parties de communiquer entre elles.
 resource "aws_mq_broker" "cloud_design_amazon_mq_broker_rabbitmq" {
     broker_name = "${var.cluster_name}-rabbitmq-broker"
-    engine_type = "RABBITMQ"
-    engine_version = "3.11.20"
+    engine_type = "RabbitMQ"
+    engine_version = "3.13"
     host_instance_type = "mq.t3.micro"
     deployment_mode = "SINGLE_INSTANCE"
 
