@@ -1,69 +1,68 @@
-# Configuration Ingress - Seul l'API Gateway est exposé
-# Toutes les requêtes passent par l'API Gateway pour respecter l'architecture microservices
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: orchestrator-ingress
+  name: cloud_design-ingress
+  namespace: cloud
   annotations:
-   kubernetes.io/ingress.class: alb
-   alb.ingress.kubernetes.io/scheme: internet-facing
-   alb.ingress.kubernetes.io/target-type: ip
-   alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
-   alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:eu-west-3:123456789012:certificate/your-certificate-id
-   alb.ingress.kubernetes.io/ssl-redirect: '443'
-   alb.ingress.kubernetes.io/healthcheck-path: /health
-   alb.ingress.kubernetes.io/load-blancer-name: cloud-alb
-
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: '443'
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-west-2:YOUR_ACCOUNT_ID:certificate/YOUR_CERTIFICATE_ID
+    alb.ingress.kubernetes.io/actions.ssl-redirect: '{"Type": "redirect", "RedirectConfig": { "Protocol": "HTTPS", "Port": "443", "StatusCode": "HTTP_301"}}'
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: '30'
+    alb.ingress.kubernetes.io/healthcheck-timeout-seconds: '5'
+    alb.ingress.kubernetes.io/healthy-threshold-count: '2'
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: '5'
+    alb.ingress.kubernetes.io/success-codes: '200'
+    # Cognito Authentication
+    alb.ingress.kubernetes.io/auth-type: cognito
+    alb.ingress.kubernetes.io/auth-idp-cognito: '{"UserPoolArn":"arn:aws:cognito-idp:us-west-2:YOUR_ACCOUNT_ID:userpool/YOUR_USER_POOL_ID","UserPoolClientId":"YOUR_CLIENT_ID","UserPoolDomain":"YOUR_DOMAIN"}'
+    alb.ingress.kubernetes.io/auth-scope: 'email openid'
+    alb.ingress.kubernetes.io/auth-session-cookie: 'AWSELBAuthSessionCookie'
+    alb.ingress.kubernetes.io/auth-session-timeout: '86400'
+    # Security headers
+    alb.ingress.kubernetes.io/load-balancer-attributes: >
+      access_logs.s3.enabled=true,
+      access_logs.s3.bucket=YOUR_S3_BUCKET_NAME,
+      access_logs.s3.prefix=alb-logs,
+      routing.http2.enabled=true,
+      idle_timeout.timeout_seconds=60
 spec:
-  ingressClassName: alb
-  rules:
-  - host: orchestrator.local
+  rules: 
+  - host: cloud-design.example.com
     http:
       paths:
       - path: /
         pathType: Prefix
         backend:
           service:
+            name: ssl-redirect
+            port:
+              name: use-annotation
+  - host: cloud-design.example.com
+    http:
+      paths:
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
             name: api-gateway
             port:
               number: 3000
-      # SEULE route exposée : API Gateway (point d'entrée unique)
-
-# spec:
-#   ingressClassName: nginx
-#   rules:
-#   - host: orchestrator.local
-#     http:
-#       paths:
-#       # SEULE route exposée : API Gateway (point d'entrée unique)
-#       - path: /
-#         pathType: Prefix
-#         backend:
-#           service:
-#             name: api-gateway
-#             port:
-#               number: 3000
-
-# ---
-# # Ingress pour l'accès par IP directe
-# apiVersion: networking.k8s.io/v1
-# kind: Ingress
-# metadata:
-#   name: orchestrator-ingress-ip
-#   annotations:
-#     nginx.ingress.kubernetes.io/ssl-redirect: "false"
-#     nginx.ingress.kubernetes.io/preserve-trailing-slash: "true"
-# spec:
-#   ingressClassName: nginx
-#   rules:
-#   - http:
-
-#       paths:
-#       # SEULE route exposée : API Gateway
-#       - path: /
-#         pathType: Prefix
-#         backend:
-#           service:
-#             name: api-gateway
-#             port:
-#               number: 3000
+      - path: /inventory
+        pathType: Prefix
+        backend:
+          service:
+            name: inventory
+            port:
+              number: 8080
+      - path: /billing
+        pathType: Prefix
+        backend:
+          service:
+            name: billing
+            port:
+              number: 8080

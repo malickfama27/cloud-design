@@ -43,6 +43,10 @@ resource "aws_subnet" "cloud_design_public_subnet" {
   
 }
 
+# Data sources
+data "aws_availability_zones" "available" {
+  state = "available"
+}
 # Private Subnet
 # Private Subnet : C'est un "quartier" dans ton terrain (VPC) où les machines ne sont pas accessibles depuis Internet.
 # On crée un "subnet" privé où les ressources ne sont pas directement accessibles depuis Internet
@@ -100,7 +104,7 @@ resource "aws_nat_gateway" "cloud_design_nat_gateway" {
 # On crée une table de routage pour le subnet public, qui permet aux ressources dans ce subnet d'accéder à Internet via l'Internet Gateway.
 resource "aws_route_table" "cloud_design_public_route_table" {
     vpc_id = aws_vpc.cloud_design_vpc.id
-    route = {
+    route {
         cidr_block = "0.0.0.0/0"
         gateway_id = aws_internet_gateway.cloud_design_igw.id
     }
@@ -112,7 +116,7 @@ resource "aws_route_table" "cloud_design_public_route_table" {
 resource "aws_route_table" "cloud_design_private_route_table" {
     count = 2
     vpc_id = aws_vpc.cloud_design_vpc.id
-    route = {
+    route  {
         cidr_block = "0.0.0.0/0"
         nat_gateway_id = aws_nat_gateway.cloud_design_nat_gateway[count.index].id
     }   

@@ -56,30 +56,37 @@ resource "kubernetes_service_account" "aws_load_balancer_controller" {
         }
     }
 }
+
+
 #AWS Load Balancer Controller
 #AWS Load Balancer Controller : C'est un contrôleur qui gère les Load Balancers (équilibreurs de charge) pour les applications déployées dans ton cluster EKS. Il s'assure que les requêtes sont correctement distribuées entre les instances de ton application.
 resource "helm_release" "aws_load_balancer_controller" {
-    name       = "aws-load-balancer-controller"
-    repository = "https://aws.github.io/eks-charts"
-    chart      = "aws-load-balancer-controller"
-    namespace =  "cloud"
-
-    set {
-        name  = "clusterName"
-        value = aws_eks_cluster.eks_kluster_main.name
+  name       = "aws-load-balancer-controller"
+  repository = "https://aws.github.io/eks-charts"
+  chart      = "aws-load-balancer-controller"
+  version    = "1.8.0"  # Updated to newer version
+  namespace  = "kube-system"  # Changed to kube-system as per AWS docs
+  
+  set =[
+     {
+    name  = "clusterName"
+    value = aws_eks_cluster.eks_kluster_main.name
+    },
+  
+   {
+    name  = "serviceAccount.create"
+    value = "false"
+    },
+  
+   {
+    name  = "serviceAccount.name"
+    value = "aws-load-balancer-controller"
     }
-
-    set {
-        name  = "serviceAccount.create"
-        value = "false"
-    }
-
-    set {
-        name  = "serviceAccount.name"
-        value = "aws-load-balancer-controller"
-    }
-
-    depends_on = [aws_eks_node_group.eks_node_group,kubernetes_service_account.aws_load_balancer_controller]
+  ]
+  depends_on = [
+    aws_eks_node_group.eks_node_group,
+    kubernetes_service_account.aws_load_balancer_controller
+  ]
 }
 # OIDC Provider for EKS
 # OIDC Provider : C'est un fournisseur d'identité qui permet à EKS de gérer les identités et les permissions pour les services et les applications déployées dans le cluster. Il est utilisé pour authentifier les rôles IAM avec les services Kubernetes.
