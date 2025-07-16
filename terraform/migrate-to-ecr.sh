@@ -1,6 +1,6 @@
 #!/bin/bash
 
-REGION="eu-west-1"
+REGION="us-west-2"
 ACCOUNT_ID=$(aws sts get-caller-identity --query "Account" --output text)
 
 APPS=("inventory-app" "billing-app" "api-gateway")

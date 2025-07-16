@@ -50,7 +50,7 @@ resource "aws_iam_role" "aws_load_balancer_controller_role" {
 resource "kubernetes_service_account" "aws_load_balancer_controller" {
     metadata {
         name      = "aws-load-balancer-controller"
-        namespace = "cloud"
+        namespace = "kube-system"
         annotations = {
             "eks.amazonaws.com/role-arn" = aws_iam_role.aws_load_balancer_controller_role.arn
         }
@@ -62,9 +62,9 @@ resource "kubernetes_service_account" "aws_load_balancer_controller" {
 #AWS Load Balancer Controller : C'est un contrôleur qui gère les Load Balancers (équilibreurs de charge) pour les applications déployées dans ton cluster EKS. Il s'assure que les requêtes sont correctement distribuées entre les instances de ton application.
 resource "helm_release" "aws_load_balancer_controller" {
   name       = "aws-load-balancer-controller"
-  repository = "https://aws.github.io/eks-charts"
-  chart      = "aws-load-balancer-controller"
-  version    = "1.8.0"  # Updated to newer version
+#   repository = "https://aws.github.io/eks-charts"
+  chart      = "./chart/aws-load-balancer-controller-1.8.0.tgz"
+#   version    = "1.8.0"  # Updated to newer version
   namespace  = "kube-system"  # Changed to kube-system as per AWS docs
   
   set =[

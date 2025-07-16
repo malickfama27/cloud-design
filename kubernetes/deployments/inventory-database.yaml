@@ -1,78 +1,78 @@
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: inventory-db
-  namespace: cloud
-spec:
-  serviceName: "inventory-db"
-  replicas: 1
-  selector:
-    matchLabels:
-      app: inventory-db
-  template:
-    metadata:
-      labels:
-        app: inventory-db
-    spec:
-      containers:
-        - name: postgres
-          image: postgres:13
-          ports:
-            - containerPort: 5432
-              protocol: TCP
-          env:
-            - name: POSTGRES_USER
-              valueFrom:
-                secretKeyRef:
-                  name: database-credentials
-                  key: username
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: database-credentials
-                  key: password
-            - name: POSTGRES_DB
-              valueFrom:
-                configMapKeyRef:
-                  name: inventory-app-config
-                  key: DB_NAME
-          volumeMounts:
-            - name: inventory-db-storage
-              mountPath: /var/lib/postgresql/data
-
-          # 🔽 Probes ajoutées ici
-          livenessProbe:
-            exec:
-              command:
-                - pg_isready
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            timeoutSeconds: 2
-            failureThreshold: 5
-
-          readinessProbe:
-            exec:
-              command:
-                - pg_isready
-            initialDelaySeconds: 5
-            periodSeconds: 5
-            timeoutSeconds: 2
-            failureThreshold: 3
-
-      volumes:
-        - name: inventory-db-storage
-          persistentVolumeClaim:
-            claimName: inventory-db-pvc
-
----
-# apiVersion: v1
-# kind: Service
+# apiVersion: apps/v1
+# kind: StatefulSet
 # metadata:
 #   name: inventory-db
+#   namespace: cloud
 # spec:
+#   serviceName: "inventory-db"
+#   replicas: 1
 #   selector:
-#     app: inventory-db
-#   ports:
-#     - port: 5432
-#       protocol: TCP
-#       targetPort: 5432
+#     matchLabels:
+#       app: inventory-db
+#   template:
+#     metadata:
+#       labels:
+#         app: inventory-db
+#     spec:
+#       containers:
+#         - name: postgres
+#           image: postgres:13
+#           ports:
+#             - containerPort: 5432
+#               protocol: TCP
+#           env:
+#             - name: POSTGRES_USER
+#               valueFrom:
+#                 secretKeyRef:
+#                   name: database-credentials
+#                   key: username
+#             - name: POSTGRES_PASSWORD
+#               valueFrom:
+#                 secretKeyRef:
+#                   name: database-credentials
+#                   key: password
+#             - name: POSTGRES_DB
+#               valueFrom:
+#                 configMapKeyRef:
+#                   name: inventory-app-config
+#                   key: DB_NAME
+#           volumeMounts:
+#             - name: inventory-db-storage
+#               mountPath: /var/lib/postgresql/data
+
+#           # 🔽 Probes ajoutées ici
+#           livenessProbe:
+#             exec:
+#               command:
+#                 - pg_isready
+#             initialDelaySeconds: 10
+#             periodSeconds: 5
+#             timeoutSeconds: 2
+#             failureThreshold: 5
+
+#           readinessProbe:
+#             exec:
+#               command:
+#                 - pg_isready
+#             initialDelaySeconds: 5
+#             periodSeconds: 5
+#             timeoutSeconds: 2
+#             failureThreshold: 3
+
+#       volumes:
+#         - name: inventory-db-storage
+#           persistentVolumeClaim:
+#             claimName: inventory-db-pvc
+
+# # ---
+# # apiVersion: v1
+# # kind: Service
+# # metadata:
+# #   name: inventory-db
+# # spec:
+# #   selector:
+# #     app: inventory-db
+# #   ports:
+# #     - port: 5432
+# #       protocol: TCP
+# #       targetPort: 5432

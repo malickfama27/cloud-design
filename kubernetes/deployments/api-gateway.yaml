@@ -6,7 +6,7 @@ metadata:
   labels:
     app: api-gateway
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: api-gateway
@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: api-gateway
-          image: malickfama/api-gateway
+          image: 665483970593.dkr.ecr.us-west-2.amazonaws.com/api-gateway:latest
           ports:
             - containerPort: 3000
           env:
@@ -47,10 +47,7 @@ spec:
                   name: api-gateway-config
                   key: INVENTORY_SERVICE_URL"
             - name: RABBITMQ_HOST
-              valueFrom:
-                configMapKeyRef:
-                  name: api-gateway-config
-                  key: RABBITMQ_HOST
+              value: b-c69a609d-84e7-4632-8b72-78dc4501f8dc.mq.us-west-2.on.aws
             - name: BILLING_RABBITMQ_PORT
               valueFrom:
                 configMapKeyRef:
@@ -101,5 +98,5 @@ spec:
 #     - port: 3000
 #       targetPort: 3000
 #       # nodePort: 30000
----
+# ---
 

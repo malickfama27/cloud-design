@@ -131,6 +131,7 @@ resource "aws_mq_broker" "cloud_design_amazon_mq_broker_rabbitmq" {
     engine_version = "3.13"
     host_instance_type = "mq.t3.micro"
     deployment_mode = "SINGLE_INSTANCE"
+    auto_minor_version_upgrade = true
 
     user {
         username = "admin"
