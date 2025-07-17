@@ -32,7 +32,7 @@ resource "aws_db_parameter_group" "cloud_design_rds_parameter_group" {
 # rds_secret : C'est comme un coffre-fort pour stocker les informations sensibles de la base de données, comme le nom d'utilisateur et le mot de passe.
 resource "aws_secretsmanager_secret" "cloud_design_rds_secret" {
     for_each =  toset(["inventory", "billing"])
-    name = "${var.cluster_name}-${each.value}-db-secret"
+    name = "${var.cluster_name}-${each.value}-db-secret-v2"
     description = "Secret for ${each.value} database credentials"
     recovery_window_in_days = 7
     tags = {
@@ -152,6 +152,7 @@ resource "aws_mq_broker" "cloud_design_amazon_mq_broker_rabbitmq" {
 resource "random_password" "rabbitmq_password" {
   length  = 16
   special = true
+  override_special   = "!@#$%^&*()-_+?"
 }
 
 resource "aws_security_group" "cloud_design_rabbitmq_sg" {

@@ -66,15 +66,15 @@ output "rabbitmq_endpoint" {
   value       = aws_mq_broker.cloud_design_amazon_mq_broker_rabbitmq.instances[0].endpoints[0]
 }
 
-output "cognito_user_pool_id" {
-  description = "Cognito User Pool ID"
-  value       = aws_cognito_user_pool.cloud_design_user_pool.id
-}
+# output "cognito_user_pool_id" {
+#   description = "Cognito User Pool ID"
+#   value       = aws_cognito_user_pool.cloud_design_user_pool.id
+# }
 
-output "cognito_user_pool_client_id" {
-  description = "Cognito User Pool Client ID"
-  value       = aws_cognito_user_pool_client.cloud_design_user_pool_client.id
-}
+# output "cognito_user_pool_client_id" {
+#   description = "Cognito User Pool Client ID"
+#   value       = aws_cognito_user_pool_client.cloud_design_user_pool_client.id
+# }
 
 output "vpc_id" {
   description = "VPC ID"

@@ -2,13 +2,14 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: inventory-app-hpa
+  namespace: cloud
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
     name: inventory-app-deployment
-  minReplicas: 1
-  maxReplicas: 3
+  minReplicas: 2
+  maxReplicas: 8
   metrics:
     - type: Resource
       resource:
@@ -22,13 +23,14 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: api-gateway-hpa
+  namespace: cloud
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
     name: api-gateway-deployment
-  minReplicas: 1
-  maxReplicas: 3
+  minReplicas: 2
+  maxReplicas: 8
   metrics:
     - type: Resource
       resource:

@@ -45,9 +45,12 @@ spec:
               valueFrom:
                 configMapKeyRef:
                   name: api-gateway-config
-                  key: INVENTORY_SERVICE_URL"
+                  key: INVENTORY_SERVICE_URL
             - name: RABBITMQ_HOST
-              value: b-c69a609d-84e7-4632-8b72-78dc4501f8dc.mq.us-west-2.on.aws
+              valueFrom:
+                configMapKeyRef:
+                  name: api-gateway-config
+                  key: RABBITMQ_HOST
             - name: BILLING_RABBITMQ_PORT
               valueFrom:
                 configMapKeyRef:

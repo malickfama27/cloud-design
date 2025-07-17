@@ -4,7 +4,7 @@ resource "aws_ecr_repository" "ecr_repositories" {
     for_each = toset([
         "inventory-app",
         "billing-app",
-        "api-gateway-app",
+        "api-gateway",
     ])
     name = each.value
     image_tag_mutability = "MUTABLE"
@@ -12,6 +12,14 @@ resource "aws_ecr_repository" "ecr_repositories" {
     image_scanning_configuration {
         scan_on_push = true
     }
+     force_delete = true # facultatif si tu veux le recréer automatiquement
+
+    lifecycle {
+        prevent_destroy = false
+        create_before_destroy = true
+        ignore_changes = [image_tag_mutability] # optionnel
+    }
+    
     tags = {    
         Name = "${var.cluster_name}-${each.value}-ecr-repository"
     }

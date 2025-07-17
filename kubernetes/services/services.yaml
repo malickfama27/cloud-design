@@ -27,3 +27,18 @@ spec:
   ports:
   - port: 8080
     targetPort: 8080
+---
+
+# Services internes - Non accessibles depuis l'extérieur
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-app-app
+  namespace: cloud 
+spec:
+  type: ClusterIP  # Accès interne uniquement
+  selector:
+    app: inventory-app-app
+  ports:
+  - port: 8080
+    targetPort: 8080

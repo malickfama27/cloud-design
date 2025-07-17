@@ -53,7 +53,10 @@ spec:
               name: database-credentials
               key: password
         - name: RABBITMQ_HOST
-          value: b-c69a609d-84e7-4632-8b72-78dc4501f8dc.mq.us-west-2.on.aws
+          valueFrom:
+            configMapKeyRef:
+              name: billing-app-config
+              key: RABBITMQ_HOST
         - name: RABBITMQ_PORT
           valueFrom:
             configMapKeyRef:
