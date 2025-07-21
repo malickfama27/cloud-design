@@ -41,7 +41,7 @@ resource "aws_iam_role" "aws_load_balancer_controller_role" {
                 Action = "sts:AssumeRoleWithWebIdentity"
                 Condition = {
                     StringEquals = {
-                        "${replace(aws_iam_openid_connect_provider.eks.url, "https://", "")}:sub" = "system:serviceaccount:cloud:aws-load-balancer-controller"
+                        "${replace(aws_iam_openid_connect_provider.eks.url, "https://", "")}:sub" = "system:serviceaccount:kube-system:aws-load-balancer-controller"
                         "${replace(aws_iam_openid_connect_provider.eks.url, "https://", "")}:aud" = "sts.amazonaws.com"
                     }
                 }
@@ -93,7 +93,8 @@ resource "helm_release" "aws_load_balancer_controller" {
   ]
   depends_on = [
     aws_eks_node_group.eks_node_group,
-    kubernetes_service_account.aws_load_balancer_controller
+    kubernetes_service_account.aws_load_balancer_controller,
+    aws_iam_role_policy_attachment.aws_load_balancer_controller_policy_attachment
   ]
 }
 # OIDC Provider for EKS

@@ -1,0 +1,25 @@
+/.billing_venv
+billing_consumer.log
+
+# Ignore environment variables file
+.env
+
+# Node modules
+node_modules/
+
+# Logs
+logs/
+*.log
+
+# Docker data
+docker-data/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS generated files
+.DS_Store
+Thumbs.db

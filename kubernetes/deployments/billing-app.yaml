@@ -31,7 +31,10 @@ spec:
               name: billing-app-config
               key: BILLING_PORT
         - name: DB_HOST
-          value: my-eks-cluster-billing-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com
+          valueFrom:
+            configMapKeyRef:
+              name: billing-app-config
+              key: DB_HOST
         - name: DB_PORT
           valueFrom:
             configMapKeyRef:
@@ -45,12 +48,12 @@ spec:
         - name: DB_USER
           valueFrom:
             secretKeyRef:
-              name: database-credentials
+              name: billing-credentials
               key: username
         - name: DB_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: database-credentials
+              name: billing-credentials
               key: password
         - name: RABBITMQ_HOST
           valueFrom:
@@ -87,14 +90,16 @@ spec:
             cpu: "500m"
             memory: "256Mi"
         livenessProbe:
-          httpGet:
-            path: /health
+          tcpSocket:
             port: 8080
           initialDelaySeconds: 30
           periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
         readinessProbe:
-          httpGet: 
-            path: /ready
+          tcpSocket: 
             port: 8080
           initialDelaySeconds: 10
           periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3

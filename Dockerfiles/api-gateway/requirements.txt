@@ -1,0 +1,15 @@
+blinker
+click
+colorama
+Flask
+Flask-SQLAlchemy
+itsdangerous
+Jinja2
+MarkupSafe
+pika
+psycopg2-binary
+SQLAlchemy
+typing_extensions
+Werkzeug
+requests
+python-dotenv

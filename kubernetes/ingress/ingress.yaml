@@ -4,52 +4,41 @@ metadata:
   name: cloud-design-ingress
   namespace: cloud
   annotations:
-    kubernetes.io/ingress.class: alb
-    alb.ingress.kubernetes.io/scheme: internet-facing
-    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "30"
+    alb.ingress.kubernetes.io/healthcheck-path: /
+    alb.ingress.kubernetes.io/healthcheck-timeout-seconds: "5"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
-    # alb.ingress.kubernetes.io/ssl-redirect: 'false'
-    # # alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:us-west-2:665483970593:certificate/arn:aws:acm:us-west-2:665483970593:certificate/976773b4-53d7-4b9d-b0fc-09cba29eba1b
-    # alb.ingress.kubernetes.io/actions.ssl-redirect: '{"Type": "redirect", "RedirectConfig": { "Protocol": "HTTPS", "Port": "443", "StatusCode": "HTTP_301"}}'
-    alb.ingress.kubernetes.io/healthcheck-path: /health
-    alb.ingress.kubernetes.io/healthcheck-interval-seconds: '30'
-    alb.ingress.kubernetes.io/healthcheck-timeout-seconds: '5'
-    alb.ingress.kubernetes.io/healthy-threshold-count: '2'
-    alb.ingress.kubernetes.io/unhealthy-threshold-count: '5'
-    alb.ingress.kubernetes.io/success-codes: '200'
-    # # Cognito Authentication
-    # alb.ingress.kubernetes.io/auth-type: cognito
-    # alb.ingress.kubernetes.io/auth-idp-cognito: '{"UserPoolArn":"arn:aws:cognito-idp:us-west-2:665483970593:userpool/us-west-2_pQLApfDF7","UserPoolClientId":"6petekm2l9mdojbhnnfn202a0v","UserPoolDomain":"cloud-design"}'
-    # alb.ingress.kubernetes.io/auth-scope: 'email openid'
-    # alb.ingress.kubernetes.io/auth-session-cookie: 'AWSELBAuthSessionCookie'
-    # alb.ingress.kubernetes.io/auth-session-timeout: '86400'
-    # # Security headers
-    alb.ingress.kubernetes.io/load-balancer-attributes: >
-    #   access_logs.s3.enabled=true,
-    #   access_logs.s3.bucket=YOUR_S3_BUCKET_NAME,
-    #   access_logs.s3.prefix=alb-logs,
-    #   routing.http2.enabled=true,
-    #   idle_timeout.timeout_seconds=60
+    alb.ingress.kubernetes.io/load-balancer-attributes: |
+      routing.http2.enabled=true,
+      idle_timeout.timeout_seconds=60,
+      deletion_protection.enabled=false
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/success-codes: "200-399"
+    alb.ingress.kubernetes.io/tags: Environment=production,Project=cloud-design
+    alb.ingress.kubernetes.io/target-group-attributes: |
+      stickiness.enabled=true,
+      stickiness.lb_cookie.duration_seconds=86400,
+      deregistration_delay.timeout_seconds=30
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: "5"
+
 spec:
-  rules: 
-  # - host: cloud-design.example.com
-  - http:
-      paths:
-      - path: /
-        pathType: Prefix
-        backend:
-          service:
-            name: api-gateway
-            port:
-              number: 80
-  # - host: cloud-design.example.com
-  #   http:
-  # #     paths:
-  #     - path: /api
-  #       pathType: Prefix
-  #       backend:
-  #         service:
-  #           name: api-gateway
-  #           port:
-  #             number: 3000
-      
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  number: 3000
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  number: 3000

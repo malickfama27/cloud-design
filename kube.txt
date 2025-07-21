@@ -1,0 +1,485 @@
+apiVersion: v1  
+kind: ConfigMap
+metadata:
+  name: api-gateway-config
+  namespace: cloud
+data:
+  GATEWAY_SERVER_IP: "0.0.0.0"
+  APIGATEWAY_PORT: "3000"
+  LOG_LEVEL: "info"
+  INVENTORY_APP_HOST: "inventory-app"
+  INVENTORY_APP_PORT: "8080"
+  RABBITMQ_HOST: "b-0887ff06-cacb-4faf-b0be-25ab6cc4db6b.mq.us-west-2.on.aws"
+  BILLING_RABBITMQ_PORT: "5672"
+  INVENTORY_SERVICE_URL: "http://inventory-app:8080"
+  BILLING_SERVICE_URL: "http://billing-app:8080"
+  CORS_ORIGIN: "*"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+    name: billing-app-config
+    namespace: cloud
+data:
+    BILLING_SERVER_IP: "0.0.0.0"
+    DB_HOST: "billing-db"
+    DB_NAME: "billing_db"
+    DB_PORT: "5432"
+    BILLING_PORT: "8080"
+    LOG_LEVEL: "info"
+    RABBITMQ_HOST: "b-0887ff06-cacb-4faf-b0be-25ab6cc4db6b.mq.us-west-2.on.aws"
+    RABBITMQ_PORT: "5672"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: inventory-app-config
+  namespace: cloud
+data:
+  INVENTORY_SERVER_IP: "0.0.0.0"
+  INVENTORY_PORT: "8080"
+  INVENTORY_APP_HOST: "INVENTORY-APP"
+  DB_HOST: "inventory-db"
+  DB_PORT: "5432"
+  DB_NAME: "inventory_db"
+  LOG_LEVEL: "info"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway-deployment
+  namespace: cloud
+  labels:
+    app: api-gateway
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+    spec:
+      containers:
+        - name: api-gateway
+          image: 665483970593.dkr.ecr.us-west-2.amazonaws.com/api-gateway:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: GATEWAY_SERVER_IP
+              valueFrom:
+                configMapKeyRef:
+                  name: api-gateway-config
+                  key: GATEWAY_SERVER_IP
+            - name: APIGATEWAY_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: api-gateway-config
+                  key: APIGATEWAY_PORT
+            - name: INVENTORY_APP_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: api-gateway-config
+                  key: INVENTORY_APP_HOST
+            - name: INVENTORY_APP_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: api-gateway-config
+                  key: INVENTORY_APP_PORT
+            - name: INVENTORY_SERVICE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: api-gateway-config
+                  key: INVENTORY_SERVICE_URL
+            - name: RABBITMQ_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: api-gateway-config
+                  key: RABBITMQ_HOST
+            - name: BILLING_RABBITMQ_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: api-gateway-config
+                  key: BILLING_RABBITMQ_PORT
+            - name: RABBITMQ_USER
+              valueFrom:
+                secretKeyRef:
+                  name: rabbitmq-secret
+                  key: username
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: rabbitmq-secret
+                  key: password
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: billing-app
+  namespace: cloud
+spec:
+  serviceName: "billing-app"
+  replicas: 2
+  selector:
+    matchLabels:
+      app: billing-app
+  template:
+    metadata:
+      labels:
+        app: billing-app
+    spec:
+      containers:
+      - name: billing-app
+        image: 665483970593.dkr.ecr.us-west-2.amazonaws.com/billing-app:latest
+        ports:
+        - containerPort: 8080
+        env:
+        - name: BILLING_SERVER_IP
+          valueFrom:
+            configMapKeyRef:
+              name: billing-app-config
+              key: BILLING_SERVER_IP
+        - name: BILLING_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: billing-app-config
+              key: BILLING_PORT
+        - name: DB_HOST
+          value: my-eks-cluster-billing-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: billing-app-config
+              key: DB_PORT
+        - name: DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: billing-app-config
+              key: DB_NAME
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: database-credentials
+              key: username
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: database-credentials
+              key: password
+        - name: RABBITMQ_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: billing-app-config
+              key: RABBITMQ_HOST
+        - name: RABBITMQ_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: billing-app-config
+              key: RABBITMQ_PORT
+        - name: RABBITMQ_USER
+          valueFrom:
+            secretKeyRef:
+              name: rabbitmq-secret
+              key: username
+        - name: RABBITMQ_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: rabbitmq-secret
+              key: password
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: billing-app-config
+              key: LOG_LEVEL
+        - name: BILLING_DB_URL
+          value: "postgresql://$(DB_USER):$(DB_PASSWORD)@my-eks-cluster-billing-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com:5432/billing_db"
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "500m"
+            memory: "256Mi"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet: 
+            path: /ready
+            port: 8080
+          initialDelaySeconds: 10
+          periodSeconds: 5
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory-app-deployment
+  namespace: cloud
+  labels:
+    app: inventory-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: inventory-app
+  template:
+    metadata:
+      labels:
+        app: inventory-app
+    spec:
+      containers:
+        - name: inventory-app
+          image: 665483970593.dkr.ecr.us-west-2.amazonaws.com/inventory-app:latest
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+          env:
+            - name: INVENTORY_SERVER_IP
+              valueFrom:
+                configMapKeyRef:
+                  name: inventory-app-config
+                  key: INVENTORY_SERVER_IP
+            - name: INVENTORY_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: inventory-app-config
+                  key: INVENTORY_PORT
+            - name: INVENTORY_APP_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: inventory-app-config
+                  key: INVENTORY_APP_HOST
+            - name: DB_HOST
+              value: my-eks-cluster-inventory-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: inventory-app-config
+                  key: DB_PORT
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: inventory-app-config
+                  key: DB_NAME
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: inventory-app-config
+                  key: LOG_LEVEL
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: database-credentials
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: database-credentials
+                  key: password
+            - name: INVENTORY_DB_URL
+              value: "postgresql://$(DB_USER):$(DB_PASSWORD)@my-eks-cluster-inventory-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com:5432/inventory_db"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "200m"
+              memory: "256Mi"
+          # LivenessProbe - Vérifie que l'application est saine
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30 # Délai initial avant la première vérification
+            periodSeconds: 10    # Période entre les vérifications
+          # ReadinessProbe - Vérifie que l'application est prête à recevoir du trafic
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: inventory-app-hpa
+  namespace: cloud
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: inventory-app-deployment
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60 # Adjust this value based on your needs
+
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: api-gateway-hpa
+  namespace: cloud
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: api-gateway-deployment
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60 # Adjust this value based on your needs
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cloud-design-ingress
+  namespace: cloud
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: '30'
+    alb.ingress.kubernetes.io/healthcheck-timeout-seconds: '5'
+    alb.ingress.kubernetes.io/healthy-threshold-count: '2'
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: '5'
+    alb.ingress.kubernetes.io/success-codes: '200'
+    alb.ingress.kubernetes.io/load-balancer-attributes: >
+    #   access_logs.s3.enabled=true,
+    #   access_logs.s3.bucket=YOUR_S3_BUCKET_NAME,
+    #   access_logs.s3.prefix=alb-logs,
+    #   routing.http2.enabled=true,
+    #   idle_timeout.timeout_seconds=60
+spec:
+  rules: 
+  - http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: api-gateway
+            port:
+              number: 3000
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cloud
+  labels:
+    name: cloud
+    environment: production
+    team: devops
+    project: cloud-app
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: database-credentials
+  namespace: cloud
+type: Opaque
+data:
+  username: ZG9ja2Vy # base64 encoded value for 'docker'
+  password: ZG9ja2VyMjc= # base64 encoded value for 'docker27'
+  # database: aW52ZW50b3J5 # base64 encoded value for 'inventory'
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: rabbitmq-secret
+  namespace: cloud
+type: Opaque
+data:
+  username: Z3Vlc3Q=
+  password: Z3Vlc3Q=
+  # username: ZG9ja2Vy # base64 encoded value for 'guest'
+  # password: ZG9ja2VyMjc= # base64 encoded value for 'guest'
+---
+# Services configurés pour architecture avec API Gateway comme seul point d'entrée
+# Tous les services sont en ClusterIP (accès interne uniquement)
+# Seul l'API Gateway est accessible via l'Ingress
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: cloud 
+spec:
+  type: ClusterIP  # Accessible via Ingress uniquement
+  selector:
+    app: api-gateway
+  ports:
+    - port: 3000
+      targetPort: 3000
+---
+# Services internes - Non accessibles depuis l'extérieur
+apiVersion: v1
+kind: Service
+metadata:
+  name: billing-app
+  namespace: cloud 
+spec:
+  type: ClusterIP  # Accès interne uniquement
+  selector:
+    app: billing-app
+  ports:
+  - port: 8080
+    targetPort: 8080
+---
+
+# Services internes - Non accessibles depuis l'extérieur
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-app
+  namespace: cloud 
+spec:
+  type: ClusterIP  # Accès interne uniquement
+  selector:
+    app: inventory-app
+  ports:
+  - port: 8080
+    targetPort: 8080
+
+
+
+
+

@@ -1,0 +1,14 @@
+FROM debian:bullseye
+
+RUN apt-get update && \
+    apt-get install -y rabbitmq-server
+
+RUN rabbitmq-plugins enable rabbitmq_management
+
+EXPOSE 5672 15627
+
+COPY rabbit_mq.sh /tmp/rabbit_mq.sh
+
+RUN chmod +x /tmp/rabbit_mq.sh
+
+ENTRYPOINT [ "bash", "/tmp/rabbit_mq.sh" ]

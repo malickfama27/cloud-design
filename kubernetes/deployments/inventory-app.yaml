@@ -57,12 +57,12 @@ spec:
             - name: DB_USER
               valueFrom:
                 secretKeyRef:
-                  name: database-credentials
+                  name: inventory-credentials
                   key: username
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: database-credentials
+                  name: inventory-credentials
                   key: password
             - name: INVENTORY_DB_URL
               value: "postgresql://$(DB_USER):$(DB_PASSWORD)@my-eks-cluster-inventory-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com:5432/inventory_db"
@@ -75,28 +75,18 @@ spec:
               memory: "256Mi"
           # LivenessProbe - Vérifie que l'application est saine
           livenessProbe:
-            httpGet:
-              path: /health
+            tcpSocket:
               port: 8080
             initialDelaySeconds: 30 # Délai initial avant la première vérification
             periodSeconds: 10    # Période entre les vérifications
+            timeoutSeconds: 5 # Durée maximale pour la réponse de l'application
+            failureThreshold: 3 # Nombre d'échecs consécutifs avant de considérer l'application comme non saine
           # ReadinessProbe - Vérifie que l'application est prête à recevoir du trafic
           readinessProbe:
-            httpGet:
-              path: /ready
+            tcpSocket:
               port: 8080
             initialDelaySeconds: 5
             periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3 # Nombre d'échecs consécutifs avant de considérer l'application comme non prête
       
-# ---
-# apiVersion: v1
-# kind: Service
-# metadata:
-#   name: inventory-app
-# spec:
-#   selector:
-#     app: inventory-app
-#   ports:
-#     - port: 8080
-#       protocol: TCP
-#       targetPort: 8080

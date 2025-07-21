@@ -33,12 +33,21 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: inventory-app-app
+  name: inventory-app
   namespace: cloud 
 spec:
   type: ClusterIP  # Accès interne uniquement
   selector:
-    app: inventory-app-app
+    app: inventory-app
   ports:
   - port: 8080
     targetPort: 8080
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: aws-load-balancer-controller
+  namespace: cloud
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::665483970593:role/my-eks-cluster-aws-load-balancer-controller-role

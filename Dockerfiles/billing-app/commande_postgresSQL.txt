@@ -1,0 +1,5 @@
+-psql -U nomUSER -d nomBD | pour connecter dans postgres avec un user dans un bd
+-SELECT datname FROM pg_database; | pour lister tous les BD exitants;
+-\c billing_db | pour entrer dans la base;
+-\du | Cette commande affiche la liste des rôles (utilisateurs) dans la base de données, ainsi que leurs attributs, comme les privilèges et les appartenances aux groupes.
+-\dt | Cette commande liste toutes les tables de la base de données actuelle

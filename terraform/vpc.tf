@@ -39,6 +39,7 @@ resource "aws_subnet" "cloud_design_public_subnet" {
 
     tags = {
         Name = "${var.cluster_name}-public-subnet-${count.index + 1}"
+        "kubernetes.io/role/elb" = "1"  # Tag for Kubernetes ELB
     }
   
 }
@@ -58,6 +59,7 @@ resource "aws_subnet" "cloud_design_private_subnet" {
 
     tags = {
         Name = "${var.cluster_name}-private-subnet-${count.index + 1}"
+        "kubernetes.io/role/internal-elb" = "1"  # Tag for Kubernetes Internal ELB
     }
 }
 
