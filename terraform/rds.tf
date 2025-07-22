@@ -32,11 +32,11 @@ resource "aws_db_parameter_group" "cloud_design_rds_parameter_group" {
 # rds_secret : C'est comme un coffre-fort pour stocker les informations sensibles de la base de données, comme le nom d'utilisateur et le mot de passe.
 resource "aws_secretsmanager_secret" "cloud_design_rds_secret" {
     for_each =  toset(["inventory", "billing"])
-    name = "${var.cluster_name}-${each.value}-db-secret-v3"
+    name = "${var.cluster_name}-${each.value}-db-secret-v1"
     description = "Secret for ${each.value} database credentials"
     recovery_window_in_days = 7
     tags = {
-        Name = "${var.cluster_name}-${each.value}-db-secret"
+        Name = "${var.cluster_name}-${each.value}-db-secret-v1"
     }
 }
 # Secrets Manager Secret Version
@@ -78,7 +78,7 @@ resource "aws_db_instance" "cloud_design_rds_instance_inventory" {
     parameter_group_name = aws_db_parameter_group.cloud_design_rds_parameter_group.name
 
     username = "postgres"
-    db_name = "inventory"
+    db_name = "inventory_db"
     password = random_password.db_password["inventory"].result
 
     backup_retention_period = 7
@@ -107,7 +107,7 @@ resource "aws_db_instance" "cloud_design_rds_instance_billing" {
     parameter_group_name = aws_db_parameter_group.cloud_design_rds_parameter_group.name
 
     username = "postgres"
-    db_name = "billing"
+    db_name = "billing_db"
     password = random_password.db_password["billing"].result
 
     backup_retention_period = 7
@@ -142,13 +142,10 @@ resource "aws_mq_broker" "cloud_design_amazon_mq_broker_rabbitmq" {
     security_groups = [aws_security_group.cloud_design_rabbitmq_sg.id]
     subnet_ids = [aws_subnet.cloud_design_private_subnet[0].id]
     publicly_accessible = false
-
     tags = {
         Name = "${var.cluster_name}-rabbitmq-broker"
     }
 
-    
-  
 }
 resource "random_password" "rabbitmq_password" {
   length  = 16
@@ -166,7 +163,6 @@ resource "aws_security_group" "cloud_design_rabbitmq_sg" {
     to_port     = 5672
     protocol    = "tcp"
     security_groups =   [aws_security_group.eks_node_sg.id]
-    
     }
   ingress  {
     from_port   = 15672
@@ -175,6 +171,14 @@ resource "aws_security_group" "cloud_design_rabbitmq_sg" {
     security_groups = [aws_security_group.eks_node_sg.id]
 
   }
+
+   ingress {
+    from_port   = 5671
+    to_port     = 5671
+    protocol    = "tcp"
+    security_groups =   [aws_security_group.eks_node_sg.id]
+    
+    }
 
   egress {
     from_port   = 0

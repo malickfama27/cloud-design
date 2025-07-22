@@ -6,7 +6,7 @@ metadata:
   labels:
     app: inventory-app
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: inventory-app
@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: inventory-app
-          image: 665483970593.dkr.ecr.us-west-2.amazonaws.com/inventory-app:latest
+          image: 236357497956.dkr.ecr.us-west-2.amazonaws.com/inventory-app:latest
           ports:
             - containerPort: 8080
               protocol: TCP
@@ -38,7 +38,10 @@ spec:
                   name: inventory-app-config
                   key: INVENTORY_APP_HOST
             - name: DB_HOST
-              value: my-eks-cluster-inventory-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com
+              valueFrom: 
+                configMapKeyRef:
+                  name: inventory-app-config
+                  key: DB_HOST
             - name: DB_PORT
               valueFrom:
                 configMapKeyRef:
@@ -65,7 +68,7 @@ spec:
                   name: inventory-credentials
                   key: password
             - name: INVENTORY_DB_URL
-              value: "postgresql://$(DB_USER):$(DB_PASSWORD)@my-eks-cluster-inventory-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com:5432/inventory_db"
+              value: "postgresql://$(DB_USER):$(DB_PASSWORD)@my-eks-cluster-inventory-db.chckg2mii9ym.us-west-2.rds.amazonaws.com:5432/inventory_db"
           resources:
             requests:
               cpu: "100m"

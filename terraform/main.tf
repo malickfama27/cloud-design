@@ -23,7 +23,6 @@ resource "aws_ecr_repository" "ecr_repositories" {
     tags = {    
         Name = "${var.cluster_name}-${each.value}-ecr-repository"
     }
-  
 }
 
 #IAM Role for AWS Load Balancer Controller

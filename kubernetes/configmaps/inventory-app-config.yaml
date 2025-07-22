@@ -7,7 +7,7 @@ data:
   INVENTORY_SERVER_IP: "0.0.0.0"
   INVENTORY_PORT: "8080"
   INVENTORY_APP_HOST: "INVENTORY-APP"
-  DB_HOST: "inventory-db"
+  DB_HOST: "my-eks-cluster-inventory-db.chckg2mii9ym.us-west-2.rds.amazonaws.com"
   DB_PORT: "5432"
   DB_NAME: "inventory_db"
   LOG_LEVEL: "info"

@@ -1,15 +1,14 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-    name: billing-app-config
-    namespace: cloud
+  name: billing-app-config
+  namespace: cloud
 data:
-    BILLING_SERVER_IP: "0.0.0.0"
-    DB_HOST: "my-eks-cluster-billing-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com"
-    DB_NAME: "billing_db"
-    DB_PORT: "5432"
-    BILLING_PORT: "8080"
-    LOG_LEVEL: "info"
-    RABBITMQ_HOST: "b-681263f0-9551-4ee5-b69e-76fb5e756216.mq.us-west-2.on.aws"
-    RABBITMQ_PORT: "5672"
-
+  BILLING_SERVER_IP: "0.0.0.0"
+  DB_HOST: "my-eks-cluster-billing-db.chckg2mii9ym.us-west-2.rds.amazonaws.com"
+  DB_NAME: "billing_db"
+  DB_PORT: "5432"
+  BILLING_PORT: "8080"
+  LOG_LEVEL: "info"
+  RABBITMQ_HOST: "b-3ca6f3d9-499f-4f8f-8cb6-27cf65563274.mq.us-west-2.on.aws"
+  RABBITMQ_PORT: "5671"
