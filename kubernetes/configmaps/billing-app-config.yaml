@@ -5,10 +5,10 @@ metadata:
   namespace: cloud
 data:
   BILLING_SERVER_IP: "0.0.0.0"
-  DB_HOST: "my-eks-cluster-billing-db.chckg2mii9ym.us-west-2.rds.amazonaws.com"
+  DB_HOST: "my-eks-cluster-billing-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com"
   DB_NAME: "billing_db"
   DB_PORT: "5432"
   BILLING_PORT: "8080"
   LOG_LEVEL: "info"
-  RABBITMQ_HOST: "b-3ca6f3d9-499f-4f8f-8cb6-27cf65563274.mq.us-west-2.on.aws"
+  RABBITMQ_HOST: "b-3322fbc9-5d27-48a6-83f3-41d332c388f0.mq.us-west-2.on.aws"
   RABBITMQ_PORT: "5671"

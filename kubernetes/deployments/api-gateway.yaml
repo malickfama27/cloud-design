@@ -6,7 +6,7 @@ metadata:
   labels:
     app: api-gateway
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: api-gateway
@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: api-gateway
-          image: 236357497956.dkr.ecr.us-west-2.amazonaws.com/api-gateway:latest
+          image: 665483970593.dkr.ecr.us-west-2.amazonaws.com/api-gateway:latest
           ports:
             - containerPort: 3000
           env:

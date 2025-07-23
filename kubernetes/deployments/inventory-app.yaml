@@ -6,7 +6,7 @@ metadata:
   labels:
     app: inventory-app
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: inventory-app
@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: inventory-app
-          image: 236357497956.dkr.ecr.us-west-2.amazonaws.com/inventory-app:latest
+          image: 665483970593.dkr.ecr.us-west-2.amazonaws.com/inventory-app:latest
           ports:
             - containerPort: 8080
               protocol: TCP
@@ -68,7 +68,10 @@ spec:
                   name: inventory-credentials
                   key: password
             - name: INVENTORY_DB_URL
-              value: "postgresql://$(DB_USER):$(DB_PASSWORD)@my-eks-cluster-inventory-db.chckg2mii9ym.us-west-2.rds.amazonaws.com:5432/inventory_db"
+              valueFrom:
+                secretKeyRef:
+                  name: inventory-credentials
+                  key: inventory_db_url
           resources:
             requests:
               cpu: "100m"
@@ -77,19 +80,19 @@ spec:
               cpu: "200m"
               memory: "256Mi"
           # LivenessProbe - Vérifie que l'application est saine
-          livenessProbe:
-            tcpSocket:
-              port: 8080
-            initialDelaySeconds: 30 # Délai initial avant la première vérification
-            periodSeconds: 10    # Période entre les vérifications
-            timeoutSeconds: 5 # Durée maximale pour la réponse de l'application
-            failureThreshold: 3 # Nombre d'échecs consécutifs avant de considérer l'application comme non saine
-          # ReadinessProbe - Vérifie que l'application est prête à recevoir du trafic
-          readinessProbe:
-            tcpSocket:
-              port: 8080
-            initialDelaySeconds: 5
-            periodSeconds: 5
-            timeoutSeconds: 3
-            failureThreshold: 3 # Nombre d'échecs consécutifs avant de considérer l'application comme non prête
+          # livenessProbe:
+          #   tcpSocket:
+          #     port: 8080
+          #   initialDelaySeconds: 30 # Délai initial avant la première vérification
+          #   periodSeconds: 10    # Période entre les vérifications
+          #   timeoutSeconds: 5 # Durée maximale pour la réponse de l'application
+          #   failureThreshold: 3 # Nombre d'échecs consécutifs avant de considérer l'application comme non saine
+          # # ReadinessProbe - Vérifie que l'application est prête à recevoir du trafic
+          # readinessProbe:
+          #   tcpSocket:
+          #     port: 8080
+          #   initialDelaySeconds: 5
+          #   periodSeconds: 5
+          #   timeoutSeconds: 3
+          #   failureThreshold: 3 # Nombre d'échecs consécutifs avant de considérer l'application comme non prête
       

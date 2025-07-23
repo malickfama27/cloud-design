@@ -132,6 +132,11 @@ resource "aws_route_table" "cloud_design_database_route_table" {
 
     vpc_id = aws_vpc.cloud_design_vpc.id
     
+    route {
+        cidr_block = "0.0.0.0/0"
+        nat_gateway_id = aws_nat_gateway.cloud_design_nat_gateway[0].id
+    }
+    
     tags = {
       Name = "${var.cluster_name}-database-route-table"
     }

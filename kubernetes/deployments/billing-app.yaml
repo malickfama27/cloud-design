@@ -1,11 +1,11 @@
 apiVersion: apps/v1
-kind: StatefulSet
+kind: Deployment
 metadata:
   name: billing-app
   namespace: cloud
 spec:
-  serviceName: "billing-app"
-  replicas: 1
+  # serviceName: "billing-app"
+  replicas: 2
   selector:
     matchLabels:
       app: billing-app
@@ -14,9 +14,19 @@ spec:
       labels:
         app: billing-app
     spec:
+      # initContainers:
+      #   - name: wait-for-db
+      #     image: 665483970593.dkr.ecr.us-west-2.amazonaws.com/billing-app:latest
+      #     command: ["sh", "-c"]
+      #     args:
+      #       - |
+      #         until pg_isready -h my-eks-cluster-billing-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com -p 5432 -U postgres; do
+      #           echo "Waiting for database to be ready..."
+      #           sleep 5
+      #         done
       containers:
         - name: billing-app
-          image: 236357497956.dkr.ecr.us-west-2.amazonaws.com/billing-app:latest
+          image: 665483970593.dkr.ecr.us-west-2.amazonaws.com/billing-app:latest
           ports:
             - containerPort: 8080
           env:
@@ -81,7 +91,10 @@ spec:
                   name: billing-app-config
                   key: LOG_LEVEL
             - name: BILLING_DB_URL
-              value: "postgresql://$(DB_USER):$(DB_PASSWORD)@my-eks-cluster-billing-db.chckg2mii9ym.us-west-2.rds.amazonaws.com:5432/billing_db"
+              valueFrom:
+                secretKeyRef:
+                  name: billing-credentials
+                  key: billing_db_url
           resources:
             requests:
               cpu: "200m"
@@ -89,17 +102,17 @@ spec:
             limits:
               cpu: "500m"
               memory: "256Mi"
-          livenessProbe:
-            tcpSocket:
-              port: 8080
-            initialDelaySeconds: 30
-            periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 3
-          readinessProbe:
-            tcpSocket:
-              port: 8080
-            initialDelaySeconds: 10
-            periodSeconds: 5
-            timeoutSeconds: 3
-            failureThreshold: 3
+          # livenessProbe:
+          #   tcpSocket:
+          #     port: 8080
+          #   initialDelaySeconds: 30
+          #   periodSeconds: 10
+          #   timeoutSeconds: 5
+          #   failureThreshold: 3
+          # readinessProbe:
+          #   tcpSocket:
+          #     port: 8080
+          #   initialDelaySeconds: 10
+          #   periodSeconds: 5
+          #   timeoutSeconds: 3
+          #   failureThreshold: 3

@@ -32,11 +32,11 @@ resource "aws_db_parameter_group" "cloud_design_rds_parameter_group" {
 # rds_secret : C'est comme un coffre-fort pour stocker les informations sensibles de la base de données, comme le nom d'utilisateur et le mot de passe.
 resource "aws_secretsmanager_secret" "cloud_design_rds_secret" {
     for_each =  toset(["inventory", "billing"])
-    name = "${var.cluster_name}-${each.value}-db-secret-v1"
+    name = "${var.cluster_name}-${each.value}-db-secret-v6"
     description = "Secret for ${each.value} database credentials"
     recovery_window_in_days = 7
     tags = {
-        Name = "${var.cluster_name}-${each.value}-db-secret-v1"
+        Name = "${var.cluster_name}-${each.value}-db-secret-v6"
     }
 }
 # Secrets Manager Secret Version
@@ -191,3 +191,39 @@ resource "aws_security_group" "cloud_design_rabbitmq_sg" {
         Name = "${var.cluster_name}-rabbitmq-sg"
     }
 }   
+
+resource "aws_security_group" "rds_sg" {
+    name = "${var.cluster_name}-rds-sg"
+    description = "Security group for RDS database"
+    vpc_id = aws_vpc.cloud_design_vpc.id
+
+    ingress {
+        from_port = 5432
+        to_port = 5432
+        protocol = "tcp"
+        security_groups = [aws_security_group.eks_node_sg.id]
+    }
+
+    # Règle de backup : autoriser depuis les subnets privés
+    ingress {
+        from_port = 5432
+        to_port = 5432
+        protocol = "tcp"
+        cidr_blocks = [
+            "10.0.10.0/24",  # private-subnet-1
+            "10.0.11.0/24"   # private-subnet-2
+        ]
+        description = "PostgreSQL access from EKS private subnets (backup rule)"
+    }
+    
+    egress {
+        from_port = 0
+        to_port = 0
+        protocol = "-1"
+        cidr_blocks = ["0.0.0.0/0"]
+    }
+    tags = {
+        Name = "${var.cluster_name}-rds-sg"
+    }
+  
+}
