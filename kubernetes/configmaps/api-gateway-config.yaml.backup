@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-gateway-config
+  namespace: cloud
+data:
+  GATEWAY_SERVER_IP: "0.0.0.0"
+  APIGATEWAY_PORT: "3000"
+  LOG_LEVEL: "info"
+  INVENTORY_APP_HOST: "inventory-app"
+  INVENTORY_APP_PORT: "8080"
+  RABBITMQ_HOST: "amqps://b-7fa3d9a0-664f-4bc0-bb3c-127a035ab267.mq.us-west-2.on.aws:5671"
+  RABBITMQ_PORT: "5671"
+  BILLING_RABBITMQ_PORT: "5671"
+  INVENTORY_SERVICE_URL: "http://inventory-app:8080"
+  BILLING_SERVICE_URL: "http://billing-app:8080"
+  CORS_ORIGIN: "*"

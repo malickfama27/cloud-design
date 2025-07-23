@@ -3,3 +3,5 @@
 terraform.tfstate
 terraform.tfstate.backup
 aws
+tfplan
+terraform.tfstate.lock.info

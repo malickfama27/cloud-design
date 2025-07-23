@@ -10,5 +10,6 @@ data:
   DB_PORT: "5432"
   BILLING_PORT: "8080"
   LOG_LEVEL: "info"
-  RABBITMQ_HOST: "b-3322fbc9-5d27-48a6-83f3-41d332c388f0.mq.us-west-2.on.aws"
+  RABBITMQ_HOST: "b-7fa3d9a0-664f-4bc0-bb3c-127a035ab267.mq.us-west-2.on.aws"
+  # RABBITMQ_HOST: "amqps://b-7fa3d9a0-664f-4bc0-bb3c-127a035ab267.mq.us-west-2.on.aws:5671"
   RABBITMQ_PORT: "5671"

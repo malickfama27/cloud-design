@@ -1,0 +1,118 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billing-app
+  namespace: cloud
+spec:
+  # serviceName: "billing-app"
+  replicas: 2
+  selector:
+    matchLabels:
+      app: billing-app
+  template:
+    metadata:
+      labels:
+        app: billing-app
+    spec:
+      # initContainers:
+      #   - name: wait-for-db
+      #     image: 665483970593.dkr.ecr.us-west-2.amazonaws.com/billing-app:latest
+      #     command: ["sh", "-c"]
+      #     args:
+      #       - |
+      #         until pg_isready -h my-eks-cluster-billing-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com -p 5432 -U postgres; do
+      #           echo "Waiting for database to be ready..."
+      #           sleep 5
+      #         done
+      containers:
+        - name: billing-app
+          image: 665483970593.dkr.ecr.us-west-2.amazonaws.com/billing-app:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: BILLING_SERVER_IP
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-app-config
+                  key: BILLING_SERVER_IP
+            - name: BILLING_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-app-config
+                  key: BILLING_PORT
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-app-config
+                  key: DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-app-config
+                  key: DB_PORT
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-app-config
+                  key: DB_NAME
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: billing-credentials
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: billing-credentials
+                  key: password
+            - name: RABBITMQ_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-app-config
+                  key: RABBITMQ_HOST
+            - name: RABBITMQ_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-app-config
+                  key: RABBITMQ_PORT
+            - name: RABBITMQ_USER
+              valueFrom:
+                secretKeyRef:
+                  name: rabbitmq-secret
+                  key: username
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: rabbitmq-secret
+                  key: password
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-app-config
+                  key: LOG_LEVEL
+            - name: BILLING_DB_URL
+              valueFrom:
+                secretKeyRef:
+                  name: billing-credentials
+                  key: billing_db_url
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          # livenessProbe:
+          #   tcpSocket:
+          #     port: 8080
+          #   initialDelaySeconds: 30
+          #   periodSeconds: 10
+          #   timeoutSeconds: 5
+          #   failureThreshold: 3
+          # readinessProbe:
+          #   tcpSocket:
+          #     port: 8080
+          #   initialDelaySeconds: 10
+          #   periodSeconds: 5
+          #   timeoutSeconds: 3
+          #   failureThreshold: 3
