@@ -32,11 +32,11 @@ resource "aws_db_parameter_group" "cloud_design_rds_parameter_group" {
 # rds_secret : C'est comme un coffre-fort pour stocker les informations sensibles de la base de données, comme le nom d'utilisateur et le mot de passe.
 resource "aws_secretsmanager_secret" "cloud_design_rds_secret" {
     for_each =  toset(["inventory", "billing"])
-    name = "${var.cluster_name}-${each.value}-db-secret-v7"
+    name = "${var.cluster_name}-${each.value}-db-secret-v8"
     description = "Secret for ${each.value} database credentials"
     recovery_window_in_days = 7
     tags = {
-        Name = "${var.cluster_name}-${each.value}-db-secret-v7"
+        Name = "${var.cluster_name}-${each.value}-db-secret-v8"
     }
 }
 # Secrets Manager Secret Version
@@ -179,6 +179,28 @@ resource "aws_security_group" "cloud_design_rabbitmq_sg" {
     security_groups =   [aws_security_group.eks_node_sg.id]
     
     }
+     # AJOUT : Autoriser depuis les subnets privés directement (fallback)
+  ingress {
+    from_port   = 5672
+    to_port     = 5672
+    protocol    = "tcp"
+    cidr_blocks = [
+      "10.0.10.0/24",  # private-subnet-1
+      "10.0.11.0/24"   # private-subnet-2
+    ]
+    description = "AMQP from private subnets (backup rule)"
+  }
+
+  ingress {
+    from_port   = 5671
+    to_port     = 5671
+    protocol    = "tcp"
+    cidr_blocks = [
+      "10.0.10.0/24",  # private-subnet-1
+      "10.0.11.0/24"   # private-subnet-2
+    ]
+    description = "AMQPS from private subnets (backup rule)"
+  }
 
   egress {
     from_port   = 0

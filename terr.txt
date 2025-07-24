@@ -1,35 +1,24 @@
-apiVersion: v1
-kind: Secret
-metadata:
-  name: billing-credentials
-  namespace: cloud
-type: Opaque
-data:
-  username: cG9zdGdyZXM= # base64 encoded value for 'postgres'
-  password: Tj4+Z2pdQkFBMnspeSMrUQ== # base64 encoded 
-  # "postgresql://postgres:N>>gj]BAA2{)y#+Q@my-eks-cluster-billing-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com:5432/billing_db"
-  billing_db_url: cG9zdGdyZXNxbDovL3Bvc3RncmVzOk4+PmdqXUJBQTJ7KXkjK1FAbXktZWtzLWNsdXN0ZXItYmlsbGluZy1kYi5jOThhYWl1NGlsa3kudXMtd2VzdC0yLnJkcy5hbWF6b25hd3MuY29tOjU0MzIvYmlsbGluZ19kYg==
+ kubectl run psql-client --rm -it --restart=Never --image=postgres:15 -n cloud -- bash
+If you don't see a command prompt, try pressing enter.
+root@psql-client:/# psql -h my-eks-cluster-inventory-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com \
+>      -U postgres -d inventory_db
+Password for user postgres: 
+psql (15.13 (Debian 15.13-1.pgdg120+1), server 15.10)
+SSL connection (protocol: TLSv1.2, cipher: ECDHE-RSA-AES256-GCM-SHA384, compression: off)
+Type "help" for help.
 
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: inventory-credentials
-  namespace: cloud
-type: Opaque
-data:
-  username: cG9zdGdyZXM= # base64 encoded value for 'postgres'
-  password: ZFQodzJaaVs+TSN6YzlFPw== # base64 encoded 
-  # postgresql://postgres:dT(w2Zi[>M#zc9E?@my-eks-cluster-inventory-db.c98aaiu4ilky.us-west-2.rds.amazonaws.com:5432/inventory_db
-  inventory_db_url: cG9zdGdyZXNxbDovL3Bvc3RncmVzOmRUKHcyWmlbPk0jemM5RT9AbXktZWtzLWNsdXN0ZXItaW52ZW50b3J5LWRiLmM5OGFhaXU0aWxreS51cy13ZXN0LTIucmRzLmFtYXpvbmF3cy5jb206NTQzMi9pbnZlbnRvcnlfZGI=
+inventory_db=> \dt
+         List of relations
+ Schema | Name  | Type  |  Owner
+--------+-------+-------+----------
+ public | movie | table | postgres
+(1 row)
 
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: rabbitmq-secret
-  namespace: cloud
-type: Opaque
-data:
-  username: YWRtaW4= # base64 encoded value for 'admin'
-  password: KlY4STAxNnlCc2ktSUQzRg==
+inventory_db=> SELECT * FROM movie;
+ id |     title     |      description       
+----+---------------+------------------------
+  1 | A new movie   | Very short description
+  2 | A new movie 2 | Very short
+(2 rows)
+
+inventory_db=>

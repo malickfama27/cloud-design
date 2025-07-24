@@ -2,6 +2,13 @@
 .terraform.lock.hcl
 terraform.tfstate
 terraform.tfstate.backup
+*.tfstate
+*.tfstate.*
+*.tfplan
 aws
 tfplan
 terraform.tfstate.lock.info
+sortie_debug.txt
+terr.txt
+Untitled-1.txt
+kubernetes/secrets/secrets.yaml.backup
