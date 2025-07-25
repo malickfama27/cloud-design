@@ -32,11 +32,11 @@ resource "aws_db_parameter_group" "cloud_design_rds_parameter_group" {
 # rds_secret : C'est comme un coffre-fort pour stocker les informations sensibles de la base de données, comme le nom d'utilisateur et le mot de passe.
 resource "aws_secretsmanager_secret" "cloud_design_rds_secret" {
     for_each =  toset(["inventory", "billing"])
-    name = "${var.cluster_name}-${each.value}-db-secret-v8"
+    name = "${var.cluster_name}-${each.value}-db-secret-v9"
     description = "Secret for ${each.value} database credentials"
     recovery_window_in_days = 7
     tags = {
-        Name = "${var.cluster_name}-${each.value}-db-secret-v8"
+        Name = "${var.cluster_name}-${each.value}-db-secret-v9"
     }
 }
 # Secrets Manager Secret Version
@@ -124,95 +124,95 @@ resource "aws_db_instance" "cloud_design_rds_instance_billing" {
 }
 
 
-# Amazon MQ for RabbitMQ
-# amazon_mq_broker : C'est comme un service de messagerie pour les applications, permettant aux différentes parties de communiquer entre elles.
-resource "aws_mq_broker" "cloud_design_amazon_mq_broker_rabbitmq" {
-    broker_name = "${var.cluster_name}-rabbitmq-broker"
-    engine_type = "RabbitMQ"
-    engine_version = "3.13"
-    host_instance_type = "mq.t3.micro"
-    deployment_mode = "SINGLE_INSTANCE"
-    auto_minor_version_upgrade = true
+# # Amazon MQ for RabbitMQ
+# # amazon_mq_broker : C'est comme un service de messagerie pour les applications, permettant aux différentes parties de communiquer entre elles.
+# resource "aws_mq_broker" "cloud_design_amazon_mq_broker_rabbitmq" {
+#     broker_name = "${var.cluster_name}-rabbitmq-broker"
+#     engine_type = "RabbitMQ"
+#     engine_version = "3.13"
+#     host_instance_type = "mq.t3.micro"
+#     deployment_mode = "SINGLE_INSTANCE"
+#     auto_minor_version_upgrade = true
 
-    user {
-        username = "admin"
-        password = random_password.rabbitmq_password.result
-    }
+#     user {
+#         username = "admin"
+#         password = random_password.rabbitmq_password.result
+#     }
 
-    security_groups = [aws_security_group.cloud_design_rabbitmq_sg.id]
-    subnet_ids = [aws_subnet.cloud_design_private_subnet[0].id]
-    publicly_accessible = false
-    tags = {
-        Name = "${var.cluster_name}-rabbitmq-broker"
-    }
+#     security_groups = [aws_security_group.cloud_design_rabbitmq_sg.id]
+#     subnet_ids = [aws_subnet.cloud_design_private_subnet[0].id]
+#     publicly_accessible = false
+#     tags = {
+#         Name = "${var.cluster_name}-rabbitmq-broker"
+#     }
 
-}
+# }
 resource "random_password" "rabbitmq_password" {
   length  = 16
   special = true
   override_special   = "!@#$%^&*()-_+?"
 }
 
-resource "aws_security_group" "cloud_design_rabbitmq_sg" {
-  name        = "${var.cluster_name}-rabbitmq-sg"
-  description = "Security group for RabbitMQ broker"
-  vpc_id      = aws_vpc.cloud_design_vpc.id
+# resource "aws_security_group" "cloud_design_rabbitmq_sg" {
+#   name        = "${var.cluster_name}-rabbitmq-sg"
+#   description = "Security group for RabbitMQ broker"
+#   vpc_id      = aws_vpc.cloud_design_vpc.id
 
-  ingress {
-    from_port   = 5672
-    to_port     = 5672
-    protocol    = "tcp"
-    security_groups =   [aws_security_group.eks_node_sg.id]
-    }
-  ingress  {
-    from_port   = 15672
-    to_port     = 15672
-    protocol    = "tcp"
-    security_groups = [aws_security_group.eks_node_sg.id]
+#   ingress {
+#     from_port   = 5672
+#     to_port     = 5672
+#     protocol    = "tcp"
+#     security_groups =   [aws_security_group.eks_node_sg.id]
+#     }
+#   ingress  {
+#     from_port   = 15672
+#     to_port     = 15672
+#     protocol    = "tcp"
+#     security_groups = [aws_security_group.eks_node_sg.id]
 
-  }
+#   }
 
-   ingress {
-    from_port   = 5671
-    to_port     = 5671
-    protocol    = "tcp"
-    security_groups =   [aws_security_group.eks_node_sg.id]
+#    ingress {
+#     from_port   = 5671
+#     to_port     = 5671
+#     protocol    = "tcp"
+#     security_groups =   [aws_security_group.eks_node_sg.id]
     
-    }
-     # AJOUT : Autoriser depuis les subnets privés directement (fallback)
-  ingress {
-    from_port   = 5672
-    to_port     = 5672
-    protocol    = "tcp"
-    cidr_blocks = [
-      "10.0.10.0/24",  # private-subnet-1
-      "10.0.11.0/24"   # private-subnet-2
-    ]
-    description = "AMQP from private subnets (backup rule)"
-  }
+#     }
+#      # AJOUT : Autoriser depuis les subnets privés directement (fallback)
+#   ingress {
+#     from_port   = 5672
+#     to_port     = 5672
+#     protocol    = "tcp"
+#     cidr_blocks = [
+#       "10.0.10.0/24",  # private-subnet-1
+#       "10.0.11.0/24"   # private-subnet-2
+#     ]
+#     description = "AMQP from private subnets (backup rule)"
+#   }
 
-  ingress {
-    from_port   = 5671
-    to_port     = 5671
-    protocol    = "tcp"
-    cidr_blocks = [
-      "10.0.10.0/24",  # private-subnet-1
-      "10.0.11.0/24"   # private-subnet-2
-    ]
-    description = "AMQPS from private subnets (backup rule)"
-  }
+#   ingress {
+#     from_port   = 5671
+#     to_port     = 5671
+#     protocol    = "tcp"
+#     cidr_blocks = [
+#       "10.0.10.0/24",  # private-subnet-1
+#       "10.0.11.0/24"   # private-subnet-2
+#     ]
+#     description = "AMQPS from private subnets (backup rule)"
+#   }
 
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
+#   egress {
+#     from_port   = 0
+#     to_port     = 0
+#     protocol    = "-1"
+#     cidr_blocks = ["0.0.0.0/0"]
 
-    }
-    tags = {
-        Name = "${var.cluster_name}-rabbitmq-sg"
-    }
-}   
+#     }
+#     tags = {
+#         Name = "${var.cluster_name}-rabbitmq-sg"
+#     }
+# }   
 
 resource "aws_security_group" "rds_sg" {
     name = "${var.cluster_name}-rds-sg"

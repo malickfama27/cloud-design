@@ -231,18 +231,13 @@ update_kubernetes_manifests() {
     local account_id=$(jq -r '.account_id.value' terraform_outputs.json)
     local billing_db_host=$(jq -r '.rds_endpoints.value.billing' terraform_outputs.json | sed 's/:5432//')
     local inventory_db_host=$(jq -r '.rds_endpoints.value.inventory' terraform_outputs.json | sed 's/:5432//')
-    local rabbitmq_endpoint=$(jq -r '.rabbitmq_endpoint.value' terraform_outputs.json)
-    # Extraire seulement le hostname de l'URL RabbitMQ (enlever amqps:// et :5671)
-    local rabbitmq_host=$(echo "$rabbitmq_endpoint" | sed 's|amqps://||' | sed 's|:5671||')
     local billing_db_password=$(jq -r '.rds_passwords.value.billing.result' terraform_outputs.json)
     local inventory_db_password=$(jq -r '.rds_passwords.value.inventory.result' terraform_outputs.json)
-    local rabbitmq_password=$(jq -r '.rabbitmq_password.value' terraform_outputs.json)
     local cluster_name=$(jq -r '.cluster_id.value // "my-eks-cluster"' terraform_outputs.json)
     
     log "Account ID: $account_id"
     log "Billing DB Host: $billing_db_host"
     log "Inventory DB Host: $inventory_db_host"
-    log "RabbitMQ Host: $rabbitmq_host"
     log "Cluster Name: $cluster_name"
     
     # Vérifier que les valeurs critiques ont été récupérées
@@ -278,10 +273,10 @@ update_kubernetes_manifests() {
     update_deployment_images "$account_id"
     
     # Mise à jour des secrets
-    update_secrets "$billing_db_host" "$inventory_db_host" "$billing_db_password" "$inventory_db_password" "$rabbitmq_password"
+    update_secrets "$billing_db_host" "$inventory_db_host" "$billing_db_password" "$inventory_db_password"
     
     # Mise à jour des configmaps
-    update_configmaps "$billing_db_host" "$inventory_db_host" "$rabbitmq_host"
+    update_configmaps "$billing_db_host" "$inventory_db_host"
     
     success "Manifests Kubernetes mis à jour avec succès"
 }
@@ -322,7 +317,6 @@ update_secrets() {
     local inventory_db_host=$2
     local billing_db_password=$3
     local inventory_db_password=$4
-    local rabbitmq_password=$5
     
     log "Mise à jour des secrets..."
     
@@ -332,7 +326,7 @@ update_secrets() {
         # Sauvegarder le fichier original
         cp "$secrets_file" "${secrets_file}.backup"
         
-        # Construire les URLs de base de données
+        # Construire les URLs de base de données (échapper les caractères spéciaux pour l'URL)
         local billing_db_url="postgresql://postgres:${billing_db_password}@${billing_db_host}:5432/billing_db"
         local inventory_db_url="postgresql://postgres:${inventory_db_password}@${inventory_db_host}:5432/inventory_db"
         
@@ -341,20 +335,66 @@ update_secrets() {
         local inventory_db_password_b64=$(encode_base64 "$inventory_db_password")
         local billing_db_url_b64=$(encode_base64 "$billing_db_url")
         local inventory_db_url_b64=$(encode_base64 "$inventory_db_url")
-        local rabbitmq_password_b64=$(encode_base64 "$rabbitmq_password")
         
         log "  - Mise à jour des mots de passe et URLs de base de données..."
         
-        # Mettre à jour les secrets billing
-        sed -i "s|password: [A-Za-z0-9+/]*=*|password: ${billing_db_password_b64}|g" "$secrets_file"
-        sed -i "s|billing_db_url: [A-Za-z0-9+/]*=*|billing_db_url: ${billing_db_url_b64}|g" "$secrets_file"
-        
-        # Mettre à jour les secrets inventory (deuxième occurrence)
-        sed -i "0,/password: ${billing_db_password_b64}/!s|password: [A-Za-z0-9+/]*=*|password: ${inventory_db_password_b64}|" "$secrets_file"
-        sed -i "s|inventory_db_url: [A-Za-z0-9+/]*=*|inventory_db_url: ${inventory_db_url_b64}|g" "$secrets_file"
-        
-        # Mettre à jour le mot de passe RabbitMQ
-        sed -i "0,/password: ${inventory_db_password_b64}/!s|password: [A-Za-z0-9+/]*=*|password: ${rabbitmq_password_b64}|" "$secrets_file"
+        # Utiliser perl au lieu de sed pour gérer les caractères spéciaux
+        if command_exists perl; then
+            # Mettre à jour les secrets avec perl (plus robuste pour les caractères spéciaux)
+            perl -i -pe "s|password: [A-Za-z0-9+/]*=*|password: $billing_db_password_b64|g" "$secrets_file"
+            perl -i -pe "s|billing_db_url: [A-Za-z0-9+/]*=*|billing_db_url: $billing_db_url_b64|g" "$secrets_file"
+            perl -i -pe "s|inventory_db_url: [A-Za-z0-9+/]*=*|inventory_db_url: $inventory_db_url_b64|g" "$secrets_file"
+            
+            # Pour la deuxième occurrence de password (inventory), utiliser une approche différente
+            # Créer un fichier temporaire et traiter ligne par ligne
+            local temp_file=$(mktemp)
+            local password_count=0
+            
+            while IFS= read -r line; do
+                if [[ "$line" =~ ^[[:space:]]*password:[[:space:]]*[A-Za-z0-9+/]*=*[[:space:]]*$ ]]; then
+                    password_count=$((password_count + 1))
+                    if [ $password_count -eq 1 ]; then
+                        echo "  password: $billing_db_password_b64" >> "$temp_file"
+                    elif [ $password_count -eq 2 ]; then
+                        echo "  password: $inventory_db_password_b64" >> "$temp_file"
+                    else
+                        echo "$line" >> "$temp_file"
+                    fi
+                else
+                    echo "$line" >> "$temp_file"
+                fi
+            done < "$secrets_file"
+            
+            mv "$temp_file" "$secrets_file"
+        else
+            # Fallback: créer un nouveau fichier avec les bonnes valeurs
+            warning "Perl non disponible, utilisation d'une approche alternative..."
+            
+            # Créer un fichier temporaire
+            local temp_file=$(mktemp)
+            local password_count=0
+            
+            while IFS= read -r line; do
+                if [[ "$line" =~ password: ]]; then
+                    password_count=$((password_count + 1))
+                    if [ $password_count -eq 1 ]; then
+                        echo "  password: $billing_db_password_b64" >> "$temp_file"
+                    elif [ $password_count -eq 2 ]; then
+                        echo "  password: $inventory_db_password_b64" >> "$temp_file"
+                    else
+                        echo "$line" >> "$temp_file"
+                    fi
+                elif [[ "$line" =~ billing_db_url: ]]; then
+                    echo "  billing_db_url: $billing_db_url_b64" >> "$temp_file"
+                elif [[ "$line" =~ inventory_db_url: ]]; then
+                    echo "  inventory_db_url: $inventory_db_url_b64" >> "$temp_file"
+                else
+                    echo "$line" >> "$temp_file"
+                fi
+            done < "$secrets_file"
+            
+            mv "$temp_file" "$secrets_file"
+        fi
         
         success "    ✓ Secrets mis à jour"
     else
@@ -366,29 +406,21 @@ update_secrets() {
 update_configmaps() {
     local billing_db_host=$1
     local inventory_db_host=$2
-    local rabbitmq_host=$3
     
     log "Mise à jour des configmaps..."
-    
-    # Mise à jour de api-gateway-config
-    local api_gateway_config="${KUBERNETES_DIR}/configmaps/api-gateway-config.yaml"
-    if [ -f "$api_gateway_config" ]; then
-        cp "$api_gateway_config" "${api_gateway_config}.backup"
-        
-        sed -i "s|RABBITMQ_HOST: \".*\"|RABBITMQ_HOST: \"${rabbitmq_host}\"|g" "$api_gateway_config"
-        
-        success "    ✓ API Gateway ConfigMap mis à jour"
-    else
-        warning "    ⚠ API Gateway ConfigMap non trouvé: $api_gateway_config"
-    fi
     
     # Mise à jour de billing-app-config
     local billing_config="${KUBERNETES_DIR}/configmaps/billing-app-config.yaml"
     if [ -f "$billing_config" ]; then
         cp "$billing_config" "${billing_config}.backup"
         
-        sed -i "s|DB_HOST: \".*\"|DB_HOST: \"${billing_db_host}\"|g" "$billing_config"
-        sed -i "s|RABBITMQ_HOST: \".*\"|RABBITMQ_HOST: \"${rabbitmq_host}\"|g" "$billing_config"
+        # Utiliser perl si disponible, sinon une approche alternative
+        if command_exists perl; then
+            perl -i -pe "s|DB_HOST: \".*\"|DB_HOST: \"$billing_db_host\"|g" "$billing_config"
+        else
+            # Approche alternative avec awk
+            awk -v host="$billing_db_host" '{gsub(/DB_HOST: ".*"/, "DB_HOST: \"" host "\""); print}' "$billing_config" > "$billing_config.tmp" && mv "$billing_config.tmp" "$billing_config"
+        fi
         
         success "    ✓ Billing App ConfigMap mis à jour"
     else
@@ -400,7 +432,13 @@ update_configmaps() {
     if [ -f "$inventory_config" ]; then
         cp "$inventory_config" "${inventory_config}.backup"
         
-        sed -i "s|DB_HOST: \".*\"|DB_HOST: \"${inventory_db_host}\"|g" "$inventory_config"
+        # Utiliser perl si disponible, sinon une approche alternative
+        if command_exists perl; then
+            perl -i -pe "s|DB_HOST: \".*\"|DB_HOST: \"$inventory_db_host\"|g" "$inventory_config"
+        else
+            # Approche alternative avec awk
+            awk -v host="$inventory_db_host" '{gsub(/DB_HOST: ".*"/, "DB_HOST: \"" host "\""); print}' "$inventory_config" > "$inventory_config.tmp" && mv "$inventory_config.tmp" "$inventory_config"
+        fi
         
         success "    ✓ Inventory App ConfigMap mis à jour"
     else

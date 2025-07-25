@@ -11,5 +11,5 @@ data:
   BILLING_PORT: "8080"
   LOG_LEVEL: "info"
   # RABBITMQ_HOST: "b-aa56234e-b333-4cc0-8b2a-46f2a543e6ae.mq.us-west-2.on.aws"
-  RABBITMQ_HOST: "b-aa56234e-b333-4cc0-8b2a-46f2a543e6ae.mq.us-west-2.on.aws"
+  RABBITMQ_HOST: "rabbit-queue"
   RABBITMQ_PORT: "5672"

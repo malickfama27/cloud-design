@@ -44,6 +44,25 @@ spec:
     targetPort: 8080
 
 ---
+# Service pour RabbitMQ - Accès interne uniquement
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbit-queue
+  namespace: cloud
+spec:
+  type: ClusterIP  # Accès interne uniquement
+  selector:
+    app: rabbit-queue
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: 5672
+    - name: management
+      port: 15672
+      targetPort: 15672
+---
+# ServiceAccount pour AWS Load Balancer Controller
 apiVersion: v1
 kind: ServiceAccount
 metadata:

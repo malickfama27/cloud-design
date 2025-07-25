@@ -61,10 +61,10 @@ output "rds_endpoints" {
   }
 }
 
-output "rabbitmq_endpoint" {
-  description = "RabbitMQ broker endpoint"
-  value       = aws_mq_broker.cloud_design_amazon_mq_broker_rabbitmq.instances[0].endpoints[0]
-}
+# output "rabbitmq_endpoint" {
+#   description = "RabbitMQ broker endpoint"
+#   value       = aws_mq_broker.cloud_design_amazon_mq_broker_rabbitmq.instances[0].endpoints[0]
+# }
 
 # output "cognito_user_pool_id" {
 #   description = "Cognito User Pool ID"

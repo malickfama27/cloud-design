@@ -9,7 +9,7 @@ data:
   LOG_LEVEL: "info"
   INVENTORY_APP_HOST: "inventory-app"
   INVENTORY_APP_PORT: "8080"
-  RABBITMQ_HOST: "b-aa56234e-b333-4cc0-8b2a-46f2a543e6ae.mq.us-west-2.on.aws"
+  RABBITMQ_HOST: "rabbit-queue"
   RABBITMQ_PORT: "5672"
   BILLING_RABBITMQ_PORT: "5672"
   INVENTORY_SERVICE_URL: "http://inventory-app:8080"
