@@ -330,7 +330,7 @@ update_secrets() {
         local billing_db_url="postgresql://postgres:${billing_db_password}@${billing_db_host}:5432/billing_db"
         local inventory_db_url="postgresql://postgres:${inventory_db_password}@${inventory_db_host}:5432/inventory_db"
         
-        # Encoder en base64
+        # Encoder en base64 (CORRECTION: utiliser les bons mots de passe)
         local billing_db_password_b64=$(encode_base64 "$billing_db_password")
         local inventory_db_password_b64=$(encode_base64 "$inventory_db_password")
         local billing_db_url_b64=$(encode_base64 "$billing_db_url")
@@ -338,65 +338,48 @@ update_secrets() {
         
         log "  - Mise à jour des mots de passe et URLs de base de données..."
         
-        # Utiliser perl au lieu de sed pour gérer les caractères spéciaux
-        if command_exists perl; then
-            # Mettre à jour les secrets avec perl (plus robuste pour les caractères spéciaux)
-            perl -i -pe "s|password: [A-Za-z0-9+/]*=*|password: $billing_db_password_b64|g" "$secrets_file"
-            perl -i -pe "s|billing_db_url: [A-Za-z0-9+/]*=*|billing_db_url: $billing_db_url_b64|g" "$secrets_file"
-            perl -i -pe "s|inventory_db_url: [A-Za-z0-9+/]*=*|inventory_db_url: $inventory_db_url_b64|g" "$secrets_file"
-            
-            # Pour la deuxième occurrence de password (inventory), utiliser une approche différente
-            # Créer un fichier temporaire et traiter ligne par ligne
-            local temp_file=$(mktemp)
-            local password_count=0
-            
-            while IFS= read -r line; do
-                if [[ "$line" =~ ^[[:space:]]*password:[[:space:]]*[A-Za-z0-9+/]*=*[[:space:]]*$ ]]; then
-                    password_count=$((password_count + 1))
-                    if [ $password_count -eq 1 ]; then
-                        echo "  password: $billing_db_password_b64" >> "$temp_file"
-                    elif [ $password_count -eq 2 ]; then
-                        echo "  password: $inventory_db_password_b64" >> "$temp_file"
-                    else
-                        echo "$line" >> "$temp_file"
-                    fi
-                else
-                    echo "$line" >> "$temp_file"
-                fi
-            done < "$secrets_file"
-            
-            mv "$temp_file" "$secrets_file"
-        else
-            # Fallback: créer un nouveau fichier avec les bonnes valeurs
-            warning "Perl non disponible, utilisation d'une approche alternative..."
-            
-            # Créer un fichier temporaire
-            local temp_file=$(mktemp)
-            local password_count=0
-            
-            while IFS= read -r line; do
-                if [[ "$line" =~ password: ]]; then
-                    password_count=$((password_count + 1))
-                    if [ $password_count -eq 1 ]; then
-                        echo "  password: $billing_db_password_b64" >> "$temp_file"
-                    elif [ $password_count -eq 2 ]; then
-                        echo "  password: $inventory_db_password_b64" >> "$temp_file"
-                    else
-                        echo "$line" >> "$temp_file"
-                    fi
-                elif [[ "$line" =~ billing_db_url: ]]; then
-                    echo "  billing_db_url: $billing_db_url_b64" >> "$temp_file"
-                elif [[ "$line" =~ inventory_db_url: ]]; then
-                    echo "  inventory_db_url: $inventory_db_url_b64" >> "$temp_file"
-                else
-                    echo "$line" >> "$temp_file"
-                fi
-            done < "$secrets_file"
-            
-            mv "$temp_file" "$secrets_file"
-        fi
+        # Créer un nouveau fichier avec les bonnes valeurs
+        local temp_file=$(mktemp)
+        local current_secret=""
         
-        success "    ✓ Secrets mis à jour"
+        while IFS= read -r line; do
+            # Identifier dans quel secret nous sommes
+            if [[ "$line" =~ "name: billing-credentials" ]]; then
+                current_secret="billing"
+                echo "$line" >> "$temp_file"
+            elif [[ "$line" =~ "name: inventory-credentials" ]]; then
+                current_secret="inventory"
+                echo "$line" >> "$temp_file"
+            elif [[ "$line" =~ "name: rabbitmq-secret" ]]; then
+                current_secret="rabbitmq"
+                echo "$line" >> "$temp_file"
+            elif [[ "$line" =~ ^[[:space:]]*password:[[:space:]] ]]; then
+                # Remplacer le mot de passe selon le secret actuel
+                if [[ "$current_secret" == "billing" ]]; then
+                    echo "  password: $billing_db_password_b64 # base64 encoded" >> "$temp_file"
+                elif [[ "$current_secret" == "inventory" ]]; then
+                    echo "  password: $inventory_db_password_b64 # base64 encoded" >> "$temp_file"
+                else
+                    echo "$line" >> "$temp_file"
+                fi
+            elif [[ "$line" =~ ^[[:space:]]*billing_db_url:[[:space:]] ]]; then
+                echo "  billing_db_url: $billing_db_url_b64" >> "$temp_file"
+            elif [[ "$line" =~ ^[[:space:]]*inventory_db_url:[[:space:]] ]]; then
+                echo "  inventory_db_url: $inventory_db_url_b64" >> "$temp_file"
+            else
+                echo "$line" >> "$temp_file"
+            fi
+        done < "$secrets_file"
+        
+        mv "$temp_file" "$secrets_file"
+        
+        success "    ✓ Secrets mis à jour avec les mots de passe spécifiques"
+        
+        # Afficher un résumé des changements (masqué pour la sécurité)
+        log "    - Billing DB: mot de passe mis à jour"
+        log "    - Inventory DB: mot de passe mis à jour"
+        log "    - URLs de connexion mises à jour"
+        
     else
         warning "    ⚠ Fichier secrets non trouvé: $secrets_file"
     fi

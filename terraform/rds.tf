@@ -28,15 +28,18 @@ resource "aws_db_parameter_group" "cloud_design_rds_parameter_group" {
   }
 }
 
+locals {
+   timestamp = formatdate("YYYYMMDD-HHmmss", timestamp())
+}
 # Secret Manager for database credentials
 # rds_secret : C'est comme un coffre-fort pour stocker les informations sensibles de la base de données, comme le nom d'utilisateur et le mot de passe.
 resource "aws_secretsmanager_secret" "cloud_design_rds_secret" {
     for_each =  toset(["inventory", "billing"])
-    name = "${var.cluster_name}-${each.value}-db-secret-v9"
+    name = "${var.cluster_name}-${each.value}-db-secret-${local.timestamp}"
     description = "Secret for ${each.value} database credentials"
     recovery_window_in_days = 7
     tags = {
-        Name = "${var.cluster_name}-${each.value}-db-secret-v9"
+        Name = "${var.cluster_name}-${each.value}-db-secret-${local.timestamp}"
     }
 }
 # Secrets Manager Secret Version
@@ -147,11 +150,11 @@ resource "aws_db_instance" "cloud_design_rds_instance_billing" {
 #     }
 
 # }
-resource "random_password" "rabbitmq_password" {
-  length  = 16
-  special = true
-  override_special   = "!@#$%^&*()-_+?"
-}
+# resource "random_password" "rabbitmq_password" {
+#   length  = 16
+#   special = true
+#   override_special   = "!@#$%^&*()-_+?"
+# }
 
 # resource "aws_security_group" "cloud_design_rabbitmq_sg" {
 #   name        = "${var.cluster_name}-rabbitmq-sg"

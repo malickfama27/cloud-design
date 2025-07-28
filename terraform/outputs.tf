@@ -102,10 +102,10 @@ output "account_id" {
   value       = data.aws_caller_identity.current.account_id
 
 }
-output "rabbitmq_password" {
-  value     = random_password.rabbitmq_password.result
-  sensitive = true
-}
+# output "rabbitmq_password" {
+#   value     = random_password.rabbitmq_password.result
+#   sensitive = true
+# }
 
 output "rds_passwords" {
   value     = random_password.db_password

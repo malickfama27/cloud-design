@@ -6,7 +6,7 @@
 set -e
 
 # Configuration
-VPC_ID=${1:-"vpc-00a29486aeb4fd6f9"}
+VPC_ID=${1:-"vpc-02062e759367401db"}
 REGION=${2:-"us-west-2"}
 NAMESPACE="cloud"
 CLUSTER_NAME="my-eks-cluster"  # Remplacez par votre nom de cluster
